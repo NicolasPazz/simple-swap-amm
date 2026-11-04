@@ -1,155 +1,60 @@
+# SimpleSwap
 
-# 💱 SimpleSwap DEX
+Minimal automated market maker (constant-product AMM) in Solidity, with a Next.js frontend. Built on [Scaffold-ETH 2](https://scaffoldeth.io).
 
-## 📜 Overview
+**Live demo:** https://simple-swap-amm-nextjs.vercel.app (Sepolia testnet)
 
-**SimpleSwap** is a DEX implemented in Solidity that enables:
+## Contracts
 
-- ✅ Adding liquidity between two ERC20 tokens  
-- 🔁 Swapping tokens with exact input amounts  
-- 💧 Removing proportional liquidity  
-- 📊 Querying current prices and swap estimates  
+| Contract | Description |
+| --- | --- |
+| `SimpleSwap` | Liquidity pools and swaps between two ERC20 tokens. It is also the LP token (inherits `ERC20`). |
+| `TokenFactory` | Mintable ERC20 used to create the test tokens. |
+| `ISimpleSwap` | Interface with the public functions. |
 
-All interactions are protected with input validation and `deadline` constraints to ensure safe and fair operations.
+Main functions:
 
----
+- `addLiquidity` / `removeLiquidity`: deposit a token pair at the optimal ratio and mint LP tokens, or burn them to withdraw a proportional share of the reserves.
+- `swapExactTokensForTokens`: swap an exact input amount, with a minimum output amount.
+- `getPrice` and `getAmountOut`: current price and swap estimate from the reserves (`amountOut = amountIn * reserveOut / (reserveIn + amountIn)`, no fee).
 
-## 🌐 Frontend on Vercel (Next.js)
+Every state-changing function validates its inputs, the reserves and a `deadline`.
 
-The web application is deployed on Vercel and interacts with the contracts on Sepolia.
->🔗 Live Demo: https://simple-swap-amm-nextjs.vercel.app/
+### Sepolia deployments
 
----
+| Contract | Address |
+| --- | --- |
+| BOOKE token | [`0x3b6BEcE5Ec2Ac59c073B085D32D0962E2911bae8`](https://sepolia.etherscan.io/address/0x3b6BEcE5Ec2Ac59c073B085D32D0962E2911bae8) |
+| MIAMI token | [`0xf622c8a6634BC87C9cE4eC40C4Cf6Fccf257c9A1`](https://sepolia.etherscan.io/address/0xf622c8a6634BC87C9cE4eC40C4Cf6Fccf257c9A1) |
+| SimpleSwap | [`0xb4E6d982Bb76c02a510B2144e810470bd08616Bb`](https://sepolia.etherscan.io/address/0xb4E6d982Bb76c02a510B2144e810470bd08616Bb) |
 
-## 🛠️ Smart Contracts
+## Structure
 
-### Core Contracts
+```
+packages/
+  hardhat/   Contracts, deploy scripts and tests
+  nextjs/    Frontend (Next.js, wagmi, viem)
+```
 
-- 🔁 `SimpleSwap`: Manages liquidity pools and token swaps  
-- 💧 ERC20 Tokens: Dynamically generated via `TokenFactory`  
-- 🧱 LP Tokens: The `SimpleSwap` contract also acts as a liquidity token (inherits from `ERC20`)  
+## Run locally
 
-### Deployed Addresses (Sepolia)
-
-- `BOOKE (Bokita Coin)`: [`0x3b6BEcE5Ec2Ac59c073B085D32D0962E2911bae8`](https://sepolia.etherscan.io/address/0x3b6BEcE5Ec2Ac59c073B085D32D0962E2911bae8)
-- `MIAMI (General Coin)`: [`0xf622c8a6634BC87C9cE4eC40C4Cf6Fccf257c9A1`](https://sepolia.etherscan.io/address/0xf622c8a6634BC87C9cE4eC40C4Cf6Fccf257c9A1)
-- `SimpleSwap`: [`0xb4E6d982Bb76c02a510B2144e810470bd08616Bb`](https://sepolia.etherscan.io/address/0xb4E6d982Bb76c02a510B2144e810470bd08616Bb)
-
-### Key Features
-
-#### Liquidity
-
-- `addLiquidity(...)`  
-- `removeLiquidity(...)`  
-
-#### Swaps
-
-- `swapExactTokensForTokens(...)`  
-
-#### Queries
-
-- `getPrice(...)`  
-- `getAmountOut(...)`  
-
-#### Math Helpers
-
-- `min(uint a, uint b)`  
-- `sqrt(uint y)`  
-
----
-
-## ✅ Tests and Coverage
-
-The smart contracts reach **~65% coverage** across statements, branches, functions, and lines.
-Tests use **Hardhat** and **Chai**. Run them with:
+Requires Node.js 20+ and Yarn.
 
 ```bash
-cd packages/hardhat
-npx hardhat coverage
+yarn install
+yarn chain     # local Hardhat node
+yarn deploy    # deploy the contracts to it
+yarn start     # frontend at http://localhost:3000
 ```
 
----
-
-## 🚀 Deployment and Verification
-
-Contracts are automatically deployed to the **Sepolia testnet** and verified on Etherscan (if a valid API key is provided).
-
-To deploy:
+## Tests
 
 ```bash
-cd packages/hardhat
-yarn deploy
+yarn hardhat:test
 ```
 
-## 📈 How It Works
+Hardhat and Chai tests for `SimpleSwap` and `TokenFactory` (18 tests). `yarn workspace @se-2/hardhat coverage` reports coverage.
 
-### 1. Add Liquidity
+## License
 
-The user calls `addLiquidity()` with the selected ERC20 tokens. The contract calculates the optimal ratio and mints LP tokens to the provider.
-
-### 2. Swap Tokens
-
-The user calls `swapExactTokensForTokens()` to exchange a fixed amount of one token for another, based on current reserves.
-
-### 3. Remove Liquidity
-
-The user burns LP tokens via `removeLiquidity()` and receives a proportional share of both tokens.
-
----
-
-## 🧠 Security
-
-- ✅ Deadline validations  
-- ✅ Reserve and amount checks  
-- ✅ Explicit reverts for failed transfers  
-
----
-
-## 📂 Interface: `ISimpleSwap`
-
-The `ISimpleSwap` interface standardizes all core functions, ensuring compatibility with external tools and explorer verification.
-
----
-
-## 🧪 Example Usage
-
-```solidity
-// Add liquidity
-simpleSwap.addLiquidity(
-  tokenA,
-  tokenB,
-  1000,
-  1000,
-  900,
-  900,
-  msg.sender,
-  block.timestamp + 120
-);
-
-// Swap tokens
-simpleSwap.swapExactTokensForTokens(
-  1000,
-  900,
-  [tokenA, tokenB],
-  msg.sender,
-  block.timestamp + 120
-);
-```
-
----
-
-## 🧱 Project Structure
-
-```
-simple-swap/
-├── packages/
-│   ├── hardhat/         # Contracts and deployment scripts
-│   └── nextjs/          # Next.js frontend
-├── deployments/         # Contracts generated at deploy time (copied to frontend)
-```
-
----
-
-## 🧾 License
-
-MIT © 2025
+MIT
