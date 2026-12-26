@@ -45,6 +45,10 @@ const TokenClaim = ({ name }: TokenProps) => {
       txToast("error", "Amount must be greater than 0");
       return;
     }
+    if (!/^\d+$/.test(amount)) {
+      txToast("error", "Amount must be a whole number of tokens");
+      return;
+    }
 
     const raw = BigInt(amount);
 
