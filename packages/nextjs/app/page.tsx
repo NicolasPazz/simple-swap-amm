@@ -313,6 +313,16 @@ const AddLiquidity = () => {
       return;
     }
 
+    if (!address) {
+      txToast("error", "Connect your wallet first");
+      return;
+    }
+    // The contract mints nothing for a zero amount, so don't spend gas on the approvals.
+    if (!(Number(form.amountADesired) > 0) || !(Number(form.amountBDesired) > 0)) {
+      txToast("error", "Both amounts must be greater than 0");
+      return;
+    }
+
     const tokenAAddress = getAddress(form.tokenA);
     const tokenBAddress = getAddress(form.tokenB);
 
@@ -591,6 +601,15 @@ const Swap = () => {
   const swap = async () => {
     if (!isAddress(form.tokenIn) || !isAddress(form.tokenOut)) {
       txToast("error", "Invalid token address");
+      return;
+    }
+
+    if (!address) {
+      txToast("error", "Connect your wallet first");
+      return;
+    }
+    if (!(Number(form.amountIn) > 0)) {
+      txToast("error", "Amount in must be greater than 0");
       return;
     }
 
